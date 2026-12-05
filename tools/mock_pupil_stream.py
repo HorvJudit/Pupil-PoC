@@ -79,9 +79,9 @@ def _generate_gaze_sample(
         norm_x += random.gauss(0.0, noise_std)
         norm_y += random.gauss(0.0, noise_std)
 
-    on_surf = True
+    on_surface = True
     if random.random() < out_of_surface_prob:
-        on_surf = False
+        on_surface = False
         norm_x = random.choice([-0.2, 1.2])
         norm_y = random.choice([-0.2, 1.2])
 
@@ -92,7 +92,7 @@ def _generate_gaze_sample(
     return {
         "norm_pos": [norm_x, norm_y],
         "confidence": confidence,
-        "on_surf": on_surf,
+        "on_surface": on_surface,
         "timestamp": timestamp,
     }
     
