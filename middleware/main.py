@@ -16,6 +16,7 @@ SURFACE_NAME = "monitor"
 UDP_IP = "127.0.0.1"
 UDP_PORT = 5005
 LATENCY_CSV_PATH = "latency_log.csv"
+USE_PUPIL_REMOTE = True  # True for real Pupil Capture, False for mock_pupil_stream.py
 
 def run_middleware() -> None:
     """Subscribes to Pupil ZMQ stream, transforms coordinates, and broadcasts via UDP."""
@@ -57,11 +58,25 @@ def run_middleware() -> None:
             udp_socket.close()
             context.term()
 
-def _create_sub_socket(port: int, surface_name: str) -> tuple[zmq.Context, zmq.Socket]:
-    """Creates a ZeroMQ SUB socket and subscribes to the specified surface topic."""
+def _create_sub_socket(
+    port: int,
+    surface_name: str,
+    use_pupil_remote: bool = USE_PUPIL_REMOTE,
+) -> tuple[zmq.Context, zmq.Socket]:
+    """Creates a ZeroMQ SUB socket, optionally querying Pupil Remote for the dynamic SUB port."""
     context = zmq.Context()
+
+    if use_pupil_remote:
+        req_socket = context.socket(zmq.REQ)
+        req_socket.connect(f"tcp://127.0.0.1:{port}")
+        req_socket.send_string("SUB_PORT")
+        sub_port = req_socket.recv_string()
+        req_socket.close()
+    else:
+        sub_port = str(port)
+
     sub_socket = context.socket(zmq.SUB)
-    sub_socket.connect(f"tcp://127.0.0.1:{port}")
+    sub_socket.connect(f"tcp://127.0.0.1:{sub_port}")
     sub_socket.setsockopt_string(zmq.SUBSCRIBE, f"surfaces.{surface_name}")
     return context, sub_socket
 
