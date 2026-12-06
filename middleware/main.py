@@ -18,7 +18,6 @@ SURFACE_NAME = "monitor"
 UDP_IP = "127.0.0.1"
 UDP_PORT = 5005
 LOGS_DIR = Path(__file__).resolve().parent.parent / "logs"
-USE_PUPIL_REMOTE = False  # True for real Pupil Capture, False for mock_pupil_stream.py
 
 def run_middleware() -> None:
     """Subscribes to Pupil ZMQ stream, transforms coordinates, and broadcasts via UDP."""
@@ -67,22 +66,15 @@ def _build_latency_log_path(logs_dir: Path) -> Path:
     timestamp_str = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     return logs_dir / f"latency_log_{timestamp_str}.csv"
 
-def _create_sub_socket(
-    port: int,
-    surface_name: str,
-    use_pupil_remote: bool = USE_PUPIL_REMOTE,
-) -> tuple[zmq.Context, zmq.Socket]:
-    """Creates a ZeroMQ SUB socket, optionally querying Pupil Remote for the dynamic SUB port."""
+def _create_sub_socket(port: int, surface_name: str) -> tuple[zmq.Context, zmq.Socket]:
+    """Queries Pupil Remote for the dynamic SUB port and subscribes to the surface topic."""
     context = zmq.Context()
 
-    if use_pupil_remote:
-        req_socket = context.socket(zmq.REQ)
-        req_socket.connect(f"tcp://127.0.0.1:{port}")
-        req_socket.send_string("SUB_PORT")
-        sub_port = req_socket.recv_string()
-        req_socket.close()
-    else:
-        sub_port = str(port)
+    req_socket = context.socket(zmq.REQ)
+    req_socket.connect(f"tcp://127.0.0.1:{port}")
+    req_socket.send_string("SUB_PORT")
+    sub_port = req_socket.recv_string()
+    req_socket.close()
 
     sub_socket = context.socket(zmq.SUB)
     sub_socket.connect(f"tcp://127.0.0.1:{sub_port}")
