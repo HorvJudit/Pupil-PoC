@@ -18,7 +18,7 @@ SURFACE_NAME = "monitor"
 UDP_IP = "127.0.0.1"
 UDP_PORT = 5005
 LOGS_DIR = Path(__file__).resolve().parent.parent / "logs"
-USE_PUPIL_REMOTE = True  # True for real Pupil Capture, False for mock_pupil_stream.py
+USE_PUPIL_REMOTE = False  # True for real Pupil Capture, False for mock_pupil_stream.py
 
 def run_middleware() -> None:
     """Subscribes to Pupil ZMQ stream, transforms coordinates, and broadcasts via UDP."""
@@ -95,7 +95,7 @@ def _create_udp_socket() -> socket.socket:
 
 def _is_valid_gaze(gaze: dict[str, Any], confidence_threshold: float) -> bool:
     """Returns True if the gaze point is on the surface and meets the confidence threshold."""
-    if not gaze.get("on_surface", False):
+    if not gaze.get("on_surf", False):
         return False
     if gaze.get("confidence", 0.0) < confidence_threshold:
         return False

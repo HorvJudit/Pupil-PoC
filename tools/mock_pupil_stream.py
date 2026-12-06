@@ -92,7 +92,7 @@ def _generate_gaze_sample(
     return {
         "norm_pos": [norm_x, norm_y],
         "confidence": confidence,
-        "on_surface": on_surface,
+        "on_surf": on_surface,
         "timestamp": timestamp,
     }
     
