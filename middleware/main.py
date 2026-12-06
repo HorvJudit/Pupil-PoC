@@ -5,6 +5,8 @@ import time
 from typing import Any
 import msgpack
 import zmq
+from datetime import datetime
+from pathlib import Path
 
 
 SCREEN_WIDTH = 1920
@@ -15,18 +17,19 @@ ZMQ_PORT = 50020
 SURFACE_NAME = "monitor"
 UDP_IP = "127.0.0.1"
 UDP_PORT = 5005
-LATENCY_CSV_PATH = "latency_log.csv"
+LOGS_DIR = Path(__file__).resolve().parent.parent / "logs"
 USE_PUPIL_REMOTE = True  # True for real Pupil Capture, False for mock_pupil_stream.py
 
 def run_middleware() -> None:
     """Subscribes to Pupil ZMQ stream, transforms coordinates, and broadcasts via UDP."""
+    latency_csv_path = _build_latency_log_path(LOGS_DIR)
     context, sub_socket = _create_sub_socket(ZMQ_PORT, SURFACE_NAME)
     udp_socket = _create_udp_socket()
 
     print(f"Middleware listening on ZMQ port {ZMQ_PORT}, forwarding to UDP {UDP_IP}:{UDP_PORT}")
 
     sample_index = 0
-    with open(LATENCY_CSV_PATH, mode="w", newline="", encoding="utf-8") as csv_file:
+    with open(latency_csv_path, mode="w", newline="", encoding="utf-8") as csv_file:
         writer = csv.writer(csv_file)
         writer.writerow(["sample", "latency_ms"])
 
@@ -52,11 +55,17 @@ def run_middleware() -> None:
                     sample_index += 1
                     writer.writerow([sample_index, f"{latency_ms:.4f}"])
         except KeyboardInterrupt:
-            print(f"Middleware stopped. Logged {sample_index} samples to {LATENCY_CSV_PATH}.")
+            print(f"Middleware stopped. Logged {sample_index} samples to {latency_csv_path}.")
         finally:
             sub_socket.close()
             udp_socket.close()
             context.term()
+            
+def _build_latency_log_path(logs_dir: Path) -> Path:
+    """Creates the logs directory if needed and returns a timestamped CSV file path."""
+    logs_dir.mkdir(parents=True, exist_ok=True)
+    timestamp_str = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    return logs_dir / f"latency_log_{timestamp_str}.csv"
 
 def _create_sub_socket(
     port: int,
